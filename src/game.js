@@ -160,7 +160,13 @@ export class Game {
     if (this.state === "transition") {
       this.transitionTimer -= dt;
       for (const pt of this.particles) pt.update(dt);
+      for (const pop of this.scorePopups) {
+        pop.y -= 36 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) pop.active = false;
+      }
       this.compactActive(this.particles);
+      this.compactActive(this.scorePopups);
       if (this.transitionTimer <= 0) {
         this.startLevel(this.level + 1, true);
       }
