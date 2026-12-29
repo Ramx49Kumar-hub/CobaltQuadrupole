@@ -39,11 +39,12 @@ export class Game {
     this.particles = [];
     this.fireCooldown = 0;
     this.score = 0;
-    this.wave = 1;
-    this.waveTargetsHit = 0;
-    this.waveGoal = 5;
+    this.level = 1;
+    this.targetsHit = 0;
+    this.levelGoal = 10;
+    this.timeRemaining = 45;
 
-    this.state = "title"; // "title" | "playing"
+    this.state = "title"; // "title" | "playing" | "won" | "lost"
     this.isRunning = false;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -98,15 +99,21 @@ export class Game {
   update(dt) {
     this.elapsedTime += dt;
 
-    if (this.state === "title") {
+    if (this.state === "title" || this.state === "won" || this.state === "lost") {
       if (
         this.input.mouse.justPressed ||
         this.input.isKeyDown("Space") ||
         this.input.isKeyDown("Enter")
       ) {
-        this.state = "playing";
-        this.spawnInitialTargets();
+        this.startLevel1();
       }
+      return;
+    }
+
+    // Countdown timer
+    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    if (this.timeRemaining <= 0) {
+      this.state = "lost";
       return;
     }
 
@@ -135,6 +142,20 @@ export class Game {
     while (this.targets.length < 5) {
       this.spawnTarget();
     }
+  }
+
+  startLevel1() {
+    this.state = "playing";
+    this.score = 0;
+    this.level = 1;
+    this.targetsHit = 0;
+    this.levelGoal = 10;
+    this.timeRemaining = 45;
+    this.projectiles = [];
+    this.particles = [];
+    this.player.x = this.width / 2;
+    this.player.y = (this.playfield.top + this.playfield.bottom) / 2;
+    this.spawnInitialTargets();
   }
 
   spawnInitialTargets() {
@@ -173,14 +194,12 @@ export class Game {
           p.active = false;
           t.active = false;
           this.score += 100;
-          this.waveTargetsHit += 1;
-          if (this.waveTargetsHit >= this.waveGoal) {
-            this.wave += 1;
-            this.waveTargetsHit = 0;
-            this.waveGoal = 5 + (this.wave - 1) * 3;
-          }
+          this.targetsHit += 1;
           for (let i = 0; i < 12; i++) {
             this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
+          }
+          if (this.targetsHit >= this.levelGoal) {
+            this.state = "won";
           }
           break;
         }
@@ -210,6 +229,10 @@ export class Game {
     for (const pt of this.particles) pt.render(ctx);
     this.player.render(ctx);
     this.renderCrosshair(ctx);
+
+    if (this.state === "won" || this.state === "lost") {
+      this.renderEndOverlay(ctx, width, height);
+    }
   }
 
   /**
@@ -273,9 +296,10 @@ export class Game {
 
     this.hud.render(ctx, {
       score: this.score,
-      wave: this.wave,
-      waveTargetsHit: this.waveTargetsHit,
-      waveGoal: this.waveGoal,
+      level: this.level,
+      targetsHit: this.targetsHit,
+      levelGoal: this.levelGoal,
+      timeRemaining: this.timeRemaining,
     });
 
     ctx.save();
@@ -288,6 +312,45 @@ export class Game {
       playfield.right - playfield.left,
       playfield.bottom - playfield.top
     );
+    ctx.restore();
+  }
+
+  /**
+   * Draws the win or loss overlay.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} width
+   * @param {number} height
+   */
+  renderEndOverlay(ctx, width, height) {
+    const isWin = this.state === "won";
+    ctx.save();
+
+    ctx.fillStyle = "rgba(7, 11, 20, 0.78)";
+    ctx.fillRect(0, this.hudHeight, width, height - this.hudHeight);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = isWin ? "#38bdf8" : "#f87171";
+    ctx.font = "bold 44px system-ui, -apple-system, sans-serif";
+    ctx.fillText(isWin ? "LEVEL 1 COMPLETE" : "TIME'S UP", width / 2, height / 2 - 36);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "18px system-ui, -apple-system, sans-serif";
+    const summary = isWin
+      ? `Score: ${this.score}  •  Time Left: ${Math.ceil(this.timeRemaining)}s`
+      : `Score: ${this.score}  •  Targets Hit: ${this.targetsHit}/${this.levelGoal}`;
+    ctx.fillText(summary, width / 2, height / 2 + 14);
+
+    const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3);
+    ctx.fillStyle = `rgba(226, 232, 240, ${pulse.toFixed(2)})`;
+    ctx.font = "16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(
+      isWin ? "Click or Press Space / Enter to Play Again" : "Click or Press Space / Enter to Retry",
+      width / 2,
+      height / 2 + 64
+    );
+
     ctx.restore();
   }
 

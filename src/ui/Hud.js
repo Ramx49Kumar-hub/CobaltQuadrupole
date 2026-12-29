@@ -13,12 +13,12 @@ export class Hud {
 
   /**
    * @param {CanvasRenderingContext2D} ctx
-   * @param {{ score: number, wave: number, waveTargetsHit: number, waveGoal: number }} state
+   * @param {{ score: number, level: number, targetsHit: number, levelGoal: number, timeRemaining: number }} state
    */
   render(ctx, state) {
     const { width, height } = this;
-    const { score, wave, waveTargetsHit, waveGoal } = state;
-    const progress = waveGoal > 0 ? Math.min(1, waveTargetsHit / waveGoal) : 0;
+    const { score, level, targetsHit, levelGoal, timeRemaining } = state;
+    const progress = levelGoal > 0 ? Math.min(1, targetsHit / levelGoal) : 0;
 
     ctx.save();
 
@@ -43,7 +43,7 @@ export class Hud {
     ctx.font = "600 14px system-ui, -apple-system, sans-serif";
     ctx.fillText(`SCORE: ${score}`, 205, height / 2);
 
-    // Center: Wave & Progress Bar
+    // Center: Level & Progress Bar
     const barWidth = 140;
     const barHeight = 8;
     const barX = width / 2 - barWidth / 2 + 24;
@@ -52,7 +52,7 @@ export class Hud {
     ctx.fillStyle = "#94a3b8";
     ctx.font = "600 13px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText(`WAVE ${wave}`, barX - 10, height / 2);
+    ctx.fillText(`LVL ${level}`, barX - 10, height / 2);
 
     // Progress bar track
     ctx.fillStyle = "#1e293b";
@@ -71,13 +71,14 @@ export class Hud {
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "12px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(`${waveTargetsHit}/${waveGoal}`, barX + barWidth + 10, height / 2);
+    ctx.fillText(`${targetsHit}/${levelGoal}`, barX + barWidth + 10, height / 2);
 
-    // Right: Controls hint
-    ctx.fillStyle = "#64748b";
-    ctx.font = "12px system-ui, -apple-system, sans-serif";
+    // Right: Timer
+    const seconds = Math.ceil(Math.max(0, timeRemaining));
+    ctx.fillStyle = seconds <= 10 ? "#f87171" : "#e2e8f0";
+    ctx.font = "bold 14px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("WASD: Move  •  Mouse: Aim  •  Click/Space: Fire", width - 20, height / 2);
+    ctx.fillText(`TIME: ${seconds}s`, width - 20, height / 2);
 
     ctx.restore();
   }
