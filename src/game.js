@@ -54,6 +54,15 @@ export class Game {
     this.levelGoal = 10;
     this.timeRemaining = 45;
     this.transitionTimer = 0;
+    this.shakeTimer = 0;
+
+    this.stars = Array.from({ length: 28 }, () => ({
+      x: Math.random() * this.width,
+      y: this.hudHeight + Math.random() * (this.height - this.hudHeight),
+      size: 1 + Math.random() * 1.5,
+      speed: 8 + Math.random() * 14,
+      alpha: 0.2 + Math.random() * 0.4,
+    }));
 
     this.state = "title"; // "title" | "playing" | "transition" | "won" | "lost"
     this.isRunning = false;
@@ -110,6 +119,15 @@ export class Game {
    */
   update(dt) {
     this.elapsedTime += dt;
+    this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+
+    for (const s of this.stars) {
+      s.y += s.speed * dt;
+      if (s.y > this.height) {
+        s.y = this.hudHeight;
+        s.x = Math.random() * this.width;
+      }
+    }
 
     if (this.state === "transition") {
       this.transitionTimer -= dt;
@@ -232,6 +250,7 @@ export class Game {
           t.active = false;
           this.score += 100;
           this.targetsHit += 1;
+          this.shakeTimer = 0.08;
           this.audio.playHit();
           for (let i = 0; i < 12; i++) {
             this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
@@ -258,13 +277,32 @@ export class Game {
   render() {
     const { ctx, width, height } = this;
 
-    ctx.fillStyle = "#0b1220";
+    ctx.save();
+    if (this.shakeTimer > 0) {
+      const mag = (this.shakeTimer / 0.08) * 2.5;
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
+
+    // Deep-space radial background
+    const bgGrad = ctx.createRadialGradient(
+      width / 2,
+      height / 2,
+      40,
+      width / 2,
+      height / 2,
+      width * 0.65
+    );
+    bgGrad.addColorStop(0, "#111c33");
+    bgGrad.addColorStop(1, "#070b14");
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
+    this.renderStars(ctx);
     this.renderGrid(ctx, width, height);
 
     if (this.state === "title") {
       this.renderTitleScreen(ctx, width, height);
+      ctx.restore();
       return;
     }
 
@@ -280,6 +318,23 @@ export class Game {
     } else if (this.state === "won" || this.state === "lost") {
       this.renderEndOverlay(ctx, width, height);
     }
+
+    ctx.restore();
+  }
+
+  /**
+   * Draws subtle drifting background stars.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderStars(ctx) {
+    ctx.save();
+    for (const s of this.stars) {
+      ctx.fillStyle = `rgba(148, 163, 184, ${s.alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   /**
