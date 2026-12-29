@@ -4,6 +4,7 @@ import { Projectile } from "./entities/Projectile.js";
 import { Target } from "./entities/Target.js";
 import { Particle } from "./entities/Particle.js";
 import { Hud } from "./ui/Hud.js";
+import { AudioManager } from "./audio/AudioManager.js";
 
 const LEVELS = [
   { level: 1, goal: 10, timeLimit: 45, targetCount: 5, targetSpeed: 0 },
@@ -40,6 +41,7 @@ export class Game {
 
     this.input = new InputHandler(canvas);
     this.hud = new Hud(this.width, this.hudHeight);
+    this.audio = new AudioManager();
     this.player = new Player(this.width / 2, (this.playfield.top + this.playfield.bottom) / 2);
 
     this.projectiles = [];
@@ -82,6 +84,7 @@ export class Game {
       this.animationFrameId = null;
     }
     this.input.destroy();
+    this.audio.stopMusic();
   }
 
   /**
@@ -137,6 +140,8 @@ export class Game {
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     if (this.timeRemaining <= 0) {
       this.state = "lost";
+      this.audio.stopMusic();
+      this.audio.playGameOver();
       return;
     }
 
@@ -172,6 +177,7 @@ export class Game {
    * @param {boolean} keepScore
    */
   startLevel(levelNumber, keepScore) {
+    this.audio.startMusic();
     const config = LEVELS[levelNumber - 1];
     this.state = "playing";
     if (!keepScore) {
@@ -212,6 +218,7 @@ export class Game {
     const muzzleX = this.player.x + Math.cos(this.player.angle) * (this.player.radius + 6);
     const muzzleY = this.player.y + Math.sin(this.player.angle) * (this.player.radius + 6);
     this.projectiles.push(new Projectile(muzzleX, muzzleY, this.player.angle));
+    this.audio.playShoot();
   }
 
   handleCollisions() {
@@ -225,15 +232,18 @@ export class Game {
           t.active = false;
           this.score += 100;
           this.targetsHit += 1;
+          this.audio.playHit();
           for (let i = 0; i < 12; i++) {
             this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
           }
           if (this.targetsHit >= this.levelGoal) {
+            this.audio.playLevelComplete();
             if (this.level < LEVELS.length) {
               this.state = "transition";
               this.transitionTimer = 1.6;
             } else {
               this.state = "won";
+              this.audio.stopMusic();
             }
           }
           break;
