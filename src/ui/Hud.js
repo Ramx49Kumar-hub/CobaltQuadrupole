@@ -38,16 +38,27 @@ export class Hud {
     ctx.lineTo(width, height);
     ctx.stroke();
 
-    // Left: Title & Score
+    // Left: Title & Score pill
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     ctx.fillStyle = "#38bdf8";
     ctx.font = "bold 15px system-ui, -apple-system, sans-serif";
     ctx.fillText("COBALT QUADRUPOLE", 20, height / 2);
 
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`SCORE: ${score}`, 205, height / 2);
+    const scoreText = `SCORE  ${score.toLocaleString()}`;
+    ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
+    const scoreW = Math.max(104, ctx.measureText(scoreText).width + 22);
+    ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+    ctx.strokeStyle = "#1e3a5f";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(195, height / 2 - 14, scoreW, 28, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.fillText(scoreText, 195 + scoreW / 2, height / 2);
 
     // Center: Level & Progress Bar
     const barWidth = 140;
