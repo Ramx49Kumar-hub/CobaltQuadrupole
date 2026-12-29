@@ -474,6 +474,7 @@ export class Game {
    */
   render() {
     const { ctx, width, height } = this;
+    this.canvas.style.cursor = this.state === "playing" ? "none" : "default";
 
     ctx.save();
     if (this.shakeTimer > 0) {
