@@ -5,6 +5,11 @@ import { Target } from "./entities/Target.js";
 import { Particle } from "./entities/Particle.js";
 import { Hud } from "./ui/Hud.js";
 
+const LEVELS = [
+  { level: 1, goal: 10, timeLimit: 45, targetCount: 5, targetSpeed: 0 },
+  { level: 2, goal: 15, timeLimit: 40, targetCount: 6, targetSpeed: 95 },
+];
+
 /**
  * Core Game class managing the HTML5 Canvas loop, layout, input, and rendering.
  */
@@ -105,7 +110,13 @@ export class Game {
         this.input.isKeyDown("Space") ||
         this.input.isKeyDown("Enter")
       ) {
-        this.startLevel1();
+        if (this.state === "won" && this.level < LEVELS.length) {
+          this.startLevel(this.level + 1, true);
+        } else if (this.state === "lost") {
+          this.startLevel(this.level, false);
+        } else {
+          this.startLevel(1, false);
+        }
       }
       return;
     }
@@ -128,7 +139,7 @@ export class Game {
 
     // Update entities
     for (const p of this.projectiles) p.update(dt, this.playfield);
-    for (const t of this.targets) t.update(dt, this.elapsedTime);
+    for (const t of this.targets) t.update(dt, this.elapsedTime, this.playfield);
     for (const pt of this.particles) pt.update(dt);
 
     this.handleCollisions();
@@ -138,34 +149,41 @@ export class Game {
     this.targets = this.targets.filter((t) => t.active);
     this.particles = this.particles.filter((pt) => pt.active);
 
-    // Keep 5 targets active in the playfield
-    while (this.targets.length < 5) {
-      this.spawnTarget();
+    const config = LEVELS[this.level - 1];
+    while (this.targets.length < config.targetCount) {
+      this.spawnTarget(config.targetSpeed);
     }
   }
 
-  startLevel1() {
+  /**
+   * @param {number} levelNumber
+   * @param {boolean} keepScore
+   */
+  startLevel(levelNumber, keepScore) {
+    const config = LEVELS[levelNumber - 1];
     this.state = "playing";
-    this.score = 0;
-    this.level = 1;
+    if (!keepScore) {
+      this.score = 0;
+    }
+    this.level = config.level;
     this.targetsHit = 0;
-    this.levelGoal = 10;
-    this.timeRemaining = 45;
+    this.levelGoal = config.goal;
+    this.timeRemaining = config.timeLimit;
     this.projectiles = [];
     this.particles = [];
     this.player.x = this.width / 2;
     this.player.y = (this.playfield.top + this.playfield.bottom) / 2;
-    this.spawnInitialTargets();
+    this.spawnInitialTargets(config.targetCount, config.targetSpeed);
   }
 
-  spawnInitialTargets() {
+  spawnInitialTargets(count, speed) {
     this.targets = [];
-    for (let i = 0; i < 5; i++) {
-      this.spawnTarget();
+    for (let i = 0; i < count; i++) {
+      this.spawnTarget(speed);
     }
   }
 
-  spawnTarget() {
+  spawnTarget(speed = 0) {
     const margin = 48;
     const x =
       this.playfield.left +
@@ -175,7 +193,7 @@ export class Game {
       this.playfield.top +
       margin +
       Math.random() * (this.playfield.bottom - this.playfield.top - margin * 2);
-    this.targets.push(new Target(x, y));
+    this.targets.push(new Target(x, y, speed));
   }
 
   fireProjectile() {
@@ -331,9 +349,15 @@ export class Game {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    const hasNextLevel = this.level < LEVELS.length;
     ctx.fillStyle = isWin ? "#38bdf8" : "#f87171";
-    ctx.font = "bold 44px system-ui, -apple-system, sans-serif";
-    ctx.fillText(isWin ? "LEVEL 1 COMPLETE" : "TIME'S UP", width / 2, height / 2 - 36);
+    ctx.font = "bold 42px system-ui, -apple-system, sans-serif";
+    const heading = isWin
+      ? hasNextLevel
+        ? `LEVEL ${this.level} COMPLETE`
+        : "VICTORY! ALL LEVELS COMPLETE"
+      : "TIME'S UP";
+    ctx.fillText(heading, width / 2, height / 2 - 36);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "18px system-ui, -apple-system, sans-serif";
@@ -345,11 +369,12 @@ export class Game {
     const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3);
     ctx.fillStyle = `rgba(226, 232, 240, ${pulse.toFixed(2)})`;
     ctx.font = "16px system-ui, -apple-system, sans-serif";
-    ctx.fillText(
-      isWin ? "Click or Press Space / Enter to Play Again" : "Click or Press Space / Enter to Retry",
-      width / 2,
-      height / 2 + 64
-    );
+    const prompt = isWin
+      ? hasNextLevel
+        ? `Click or Press Space / Enter for Level ${this.level + 1}`
+        : "Click or Press Space / Enter to Play Again"
+      : "Click or Press Space / Enter to Retry";
+    ctx.fillText(prompt, width / 2, height / 2 + 64);
 
     ctx.restore();
   }
