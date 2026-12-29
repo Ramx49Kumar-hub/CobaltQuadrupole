@@ -51,8 +51,9 @@ export class Game {
     this.targetsHit = 0;
     this.levelGoal = 10;
     this.timeRemaining = 45;
+    this.transitionTimer = 0;
 
-    this.state = "title"; // "title" | "playing" | "won" | "lost"
+    this.state = "title"; // "title" | "playing" | "transition" | "won" | "lost"
     this.isRunning = false;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -107,15 +108,23 @@ export class Game {
   update(dt) {
     this.elapsedTime += dt;
 
+    if (this.state === "transition") {
+      this.transitionTimer -= dt;
+      for (const pt of this.particles) pt.update(dt);
+      this.particles = this.particles.filter((pt) => pt.active);
+      if (this.transitionTimer <= 0) {
+        this.startLevel(this.level + 1, true);
+      }
+      return;
+    }
+
     if (this.state === "title" || this.state === "won" || this.state === "lost") {
       if (
         this.input.mouse.justPressed ||
         this.input.isKeyDown("Space") ||
         this.input.isKeyDown("Enter")
       ) {
-        if (this.state === "won" && this.level < LEVELS.length) {
-          this.startLevel(this.level + 1, true);
-        } else if (this.state === "lost") {
+        if (this.state === "lost") {
           this.startLevel(this.level, false);
         } else {
           this.startLevel(1, false);
@@ -220,7 +229,12 @@ export class Game {
             this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
           }
           if (this.targetsHit >= this.levelGoal) {
-            this.state = "won";
+            if (this.level < LEVELS.length) {
+              this.state = "transition";
+              this.transitionTimer = 1.6;
+            } else {
+              this.state = "won";
+            }
           }
           break;
         }
@@ -251,7 +265,9 @@ export class Game {
     this.player.render(ctx);
     this.renderCrosshair(ctx);
 
-    if (this.state === "won" || this.state === "lost") {
+    if (this.state === "transition") {
+      this.renderTransitionOverlay(ctx, width, height);
+    } else if (this.state === "won" || this.state === "lost") {
       this.renderEndOverlay(ctx, width, height);
     }
   }
@@ -333,6 +349,29 @@ export class Game {
       playfield.right - playfield.left,
       playfield.bottom - playfield.top
     );
+    ctx.restore();
+  }
+
+  /**
+   * Draws a brief, smooth transition banner between levels.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} width
+   * @param {number} height
+   */
+  renderTransitionOverlay(ctx, width, height) {
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 11, 20, 0.55)";
+    ctx.fillRect(0, this.hudHeight, width, height - this.hudHeight);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 36px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`LEVEL ${this.level} COMPLETE`, width / 2, height / 2 - 18);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "18px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`Starting Level ${this.level + 1}...`, width / 2, height / 2 + 24);
     ctx.restore();
   }
 
