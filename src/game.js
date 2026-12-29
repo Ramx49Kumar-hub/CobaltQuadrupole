@@ -3,6 +3,7 @@ import { Player } from "./entities/Player.js";
 import { Projectile } from "./entities/Projectile.js";
 import { Target } from "./entities/Target.js";
 import { Particle } from "./entities/Particle.js";
+import { Hud } from "./ui/Hud.js";
 
 /**
  * Core Game class managing the HTML5 Canvas loop, layout, input, and rendering.
@@ -30,6 +31,7 @@ export class Game {
     };
 
     this.input = new InputHandler(canvas);
+    this.hud = new Hud(this.width, this.hudHeight);
     this.player = new Player(this.width / 2, (this.playfield.top + this.playfield.bottom) / 2);
 
     this.projectiles = [];
@@ -37,6 +39,9 @@ export class Game {
     this.particles = [];
     this.fireCooldown = 0;
     this.score = 0;
+    this.wave = 1;
+    this.waveTargetsHit = 0;
+    this.waveGoal = 5;
 
     this.state = "title"; // "title" | "playing"
     this.isRunning = false;
@@ -168,6 +173,12 @@ export class Game {
           p.active = false;
           t.active = false;
           this.score += 100;
+          this.waveTargetsHit += 1;
+          if (this.waveTargetsHit >= this.waveGoal) {
+            this.wave += 1;
+            this.waveTargetsHit = 0;
+            this.waveGoal = 5 + (this.wave - 1) * 3;
+          }
           for (let i = 0; i < 12; i++) {
             this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
           }
@@ -258,33 +269,16 @@ export class Game {
    * @param {CanvasRenderingContext2D} ctx
    */
   renderLayout(ctx) {
-    const { width, hudHeight, playfield } = this;
+    const { playfield } = this;
+
+    this.hud.render(ctx, {
+      score: this.score,
+      wave: this.wave,
+      waveTargetsHit: this.waveTargetsHit,
+      waveGoal: this.waveGoal,
+    });
 
     ctx.save();
-
-    // Top HUD bar
-    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-    ctx.fillRect(0, 0, width, hudHeight);
-    ctx.strokeStyle = "#1e3a5f";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, hudHeight);
-    ctx.lineTo(width, hudHeight);
-    ctx.stroke();
-
-    // HUD Title & Score
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.fillText(`COBALT QUADRUPOLE   •   SCORE: ${this.score}`, 20, hudHeight / 2);
-
-    // HUD Controls hint
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "13px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText("WASD / Arrows: Move   |   Mouse: Aim   |   Click / Space: Pulse", width - 20, hudHeight / 2);
-
     // Playfield border
     ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
     ctx.lineWidth = 1.5;
@@ -294,7 +288,6 @@ export class Game {
       playfield.right - playfield.left,
       playfield.bottom - playfield.top
     );
-
     ctx.restore();
   }
 
