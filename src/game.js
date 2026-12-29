@@ -7,11 +7,11 @@ import { Hud } from "./ui/Hud.js";
 import { AudioManager } from "./audio/AudioManager.js";
 
 const LEVELS = [
-  { level: 1, goal: 10, timeLimit: 45, targetCount: 5, targetSpeed: 0 },
-  { level: 2, goal: 14, timeLimit: 42, targetCount: 6, targetSpeed: 85 },
-  { level: 3, goal: 18, timeLimit: 40, targetCount: 7, targetSpeed: 125 },
-  { level: 4, goal: 22, timeLimit: 38, targetCount: 8, targetSpeed: 165 },
-  { level: 5, goal: 26, timeLimit: 38, targetCount: 9, targetSpeed: 205 },
+  { level: 1, goal: 10, timeLimit: 45, targetCount: 5, targetSpeed: 0, color: "#f59e0b" },
+  { level: 2, goal: 14, timeLimit: 42, targetCount: 6, targetSpeed: 85, color: "#10b981" },
+  { level: 3, goal: 18, timeLimit: 40, targetCount: 7, targetSpeed: 125, color: "#a855f7" },
+  { level: 4, goal: 22, timeLimit: 38, targetCount: 8, targetSpeed: 165, color: "#ec4899" },
+  { level: 5, goal: 26, timeLimit: 38, targetCount: 9, targetSpeed: 205, color: "#ef4444" },
 ];
 
 /**
@@ -197,7 +197,7 @@ export class Game {
 
     const config = LEVELS[this.level - 1];
     while (this.targets.length < config.targetCount) {
-      this.spawnTarget(config.targetSpeed);
+      this.spawnTarget(config.targetSpeed, config.color);
     }
   }
 
@@ -327,17 +327,17 @@ export class Game {
     this.particles = [];
     this.player.x = this.width / 2;
     this.player.y = (this.playfield.top + this.playfield.bottom) / 2;
-    this.spawnInitialTargets(config.targetCount, config.targetSpeed);
+    this.spawnInitialTargets(config.targetCount, config.targetSpeed, config.color);
   }
 
-  spawnInitialTargets(count, speed) {
+  spawnInitialTargets(count, speed, color) {
     this.targets = [];
     for (let i = 0; i < count; i++) {
-      this.spawnTarget(speed);
+      this.spawnTarget(speed, color);
     }
   }
 
-  spawnTarget(speed = 0) {
+  spawnTarget(speed = 0, color = "#f59e0b") {
     const margin = 48;
     const x =
       this.playfield.left +
@@ -347,7 +347,7 @@ export class Game {
       this.playfield.top +
       margin +
       Math.random() * (this.playfield.bottom - this.playfield.top - margin * 2);
-    this.targets.push(new Target(x, y, speed));
+    this.targets.push(new Target(x, y, speed, color));
   }
 
   fireProjectile() {
@@ -371,7 +371,7 @@ export class Game {
           this.shakeTimer = 0.08;
           this.audio.playHit();
           for (let i = 0; i < 12; i++) {
-            this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
+            this.particles.push(new Particle(t.x, t.y, t.color));
           }
           if (this.targetsHit >= this.levelGoal) {
             this.audio.playLevelComplete();

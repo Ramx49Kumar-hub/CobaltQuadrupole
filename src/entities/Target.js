@@ -6,13 +6,15 @@ export class Target {
    * @param {number} x
    * @param {number} y
    * @param {number} speed
+   * @param {string} color
    */
-  constructor(x, y, speed = 0) {
+  constructor(x, y, speed = 0, color = "#f59e0b") {
     this.baseX = x;
     this.baseY = y;
     this.x = x;
     this.y = y;
     this.radius = 18;
+    this.color = color;
     this.angle = Math.random() * Math.PI * 2;
     this.phase = Math.random() * Math.PI * 2;
     this.spawnScale = 0;
@@ -70,8 +72,8 @@ export class Target {
     ctx.rotate(this.angle);
 
     // Outer diamond
-    ctx.strokeStyle = "#f59e0b";
-    ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+    ctx.strokeStyle = this.color;
+    ctx.fillStyle = `${this.color}2e`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, -this.radius);
