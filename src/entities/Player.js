@@ -13,6 +13,7 @@ export class Player {
     this.speed = 280;
     this.angle = 0;
     this.pulseTimer = 0;
+    this.isMoving = false;
   }
 
   /**
@@ -30,7 +31,8 @@ export class Player {
     if (input.isKeyDown("KeyA") || input.isKeyDown("ArrowLeft")) moveX -= 1;
     if (input.isKeyDown("KeyD") || input.isKeyDown("ArrowRight")) moveX += 1;
 
-    if (moveX !== 0 || moveY !== 0) {
+    this.isMoving = moveX !== 0 || moveY !== 0;
+    if (this.isMoving) {
       const length = Math.hypot(moveX, moveY);
       moveX /= length;
       moveY /= length;
@@ -42,8 +44,12 @@ export class Player {
     this.x = Math.max(bounds.left + this.radius, Math.min(bounds.right - this.radius, this.x));
     this.y = Math.max(bounds.top + this.radius, Math.min(bounds.bottom - this.radius, this.y));
 
-    // Aim toward mouse cursor
-    this.angle = Math.atan2(input.mouse.y - this.y, input.mouse.x - this.x);
+    // Smoothly rotate toward mouse cursor
+    const targetAngle = Math.atan2(input.mouse.y - this.y, input.mouse.x - this.x);
+    let diff = targetAngle - this.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    this.angle += diff * Math.min(1, 18 * dt);
 
     // Trigger visual pulse on click or Space
     if (input.mouse.justPressed || input.isKeyDown("Space")) {
@@ -70,6 +76,14 @@ export class Player {
       ctx.beginPath();
       ctx.arc(0, 0, this.radius + (1 - alpha) * 18, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Thruster glow when moving
+    if (this.isMoving) {
+      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.beginPath();
+      ctx.arc(-this.radius * 0.75, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Craft body

@@ -15,6 +15,7 @@ export class Target {
     this.radius = 18;
     this.angle = Math.random() * Math.PI * 2;
     this.phase = Math.random() * Math.PI * 2;
+    this.spawnScale = 0;
     this.active = true;
 
     const moveAngle = Math.random() * Math.PI * 2;
@@ -29,6 +30,9 @@ export class Target {
    */
   update(dt, elapsedTime, bounds) {
     this.angle += 1.4 * dt;
+    if (this.spawnScale < 1) {
+      this.spawnScale = Math.min(1, this.spawnScale + dt * 4);
+    }
 
     if (this.vx !== 0 || this.vy !== 0) {
       this.x += this.vx * dt;
@@ -62,6 +66,7 @@ export class Target {
   render(ctx) {
     ctx.save();
     ctx.translate(this.x, this.y);
+    ctx.scale(this.spawnScale, this.spawnScale);
     ctx.rotate(this.angle);
 
     // Outer diamond

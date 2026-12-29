@@ -40,6 +40,19 @@ export class Projectile {
    */
   render(ctx) {
     ctx.save();
+
+    // Motion trail
+    const trailX = this.x - this.vx * 0.025;
+    const trailY = this.y - this.vy * 0.025;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(trailX, trailY);
+    ctx.lineTo(this.x, this.y);
+    ctx.stroke();
+
+    // Projectile head
     ctx.fillStyle = "#38bdf8";
     ctx.shadowColor = "#38bdf8";
     ctx.shadowBlur = 8;
