@@ -65,6 +65,17 @@ export class Game {
       alpha: 0.2 + Math.random() * 0.4,
     }));
 
+    this.bgGradient = ctx.createRadialGradient(
+      this.width / 2,
+      this.height / 2,
+      40,
+      this.width / 2,
+      this.height / 2,
+      this.width * 0.65
+    );
+    this.bgGradient.addColorStop(0, "#111c33");
+    this.bgGradient.addColorStop(1, "#070b14");
+
     this.state = "title"; // "title" | "playing" | "paused" | "transition" | "won" | "lost"
     this.isRunning = false;
     this.lastTimestamp = 0;
@@ -133,7 +144,7 @@ export class Game {
     if (this.state === "transition") {
       this.transitionTimer -= dt;
       for (const pt of this.particles) pt.update(dt);
-      this.particles = this.particles.filter((pt) => pt.active);
+      this.compactActive(this.particles);
       if (this.transitionTimer <= 0) {
         this.startLevel(this.level + 1, true);
       }
@@ -190,10 +201,10 @@ export class Game {
 
     this.handleCollisions();
 
-    // Clean up inactive entities
-    this.projectiles = this.projectiles.filter((p) => p.active);
-    this.targets = this.targets.filter((t) => t.active);
-    this.particles = this.particles.filter((pt) => pt.active);
+    // Clean up inactive entities in-place (zero allocations)
+    this.compactActive(this.projectiles);
+    this.compactActive(this.targets);
+    this.compactActive(this.particles);
 
     const config = LEVELS[this.level - 1];
     while (this.targets.length < config.targetCount) {
@@ -390,6 +401,20 @@ export class Game {
   }
 
   /**
+   * Compacts an entity array in-place, removing inactive items without allocating.
+   * @param {Array<{ active: boolean }>} list
+   */
+  compactActive(list) {
+    let write = 0;
+    for (let read = 0; read < list.length; read++) {
+      if (list[read].active) {
+        list[write++] = list[read];
+      }
+    }
+    list.length = write;
+  }
+
+  /**
    * Computes shortest distance from point (px, py) to segment (x1, y1)-(x2, y2).
    */
   pointToSegmentDistance(px, py, x1, y1, x2, y2) {
@@ -413,18 +438,8 @@ export class Game {
       ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
     }
 
-    // Deep-space radial background
-    const bgGrad = ctx.createRadialGradient(
-      width / 2,
-      height / 2,
-      40,
-      width / 2,
-      height / 2,
-      width * 0.65
-    );
-    bgGrad.addColorStop(0, "#111c33");
-    bgGrad.addColorStop(1, "#070b14");
-    ctx.fillStyle = bgGrad;
+    // Deep-space radial background (cached)
+    ctx.fillStyle = this.bgGradient;
     ctx.fillRect(0, 0, width, height);
 
     this.renderStars(ctx);
