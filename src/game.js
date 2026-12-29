@@ -549,19 +549,36 @@ export class Game {
    * @param {number} height
    */
   renderTransitionOverlay(ctx, width, height) {
+    const progress = 1 - Math.max(0, this.transitionTimer) / 1.6;
+    const alpha = Math.sin(progress * Math.PI);
+
     ctx.save();
-    ctx.fillStyle = "rgba(7, 11, 20, 0.55)";
+    ctx.globalAlpha = Math.max(0.15, alpha);
+    ctx.fillStyle = "rgba(7, 11, 20, 0.65)";
     ctx.fillRect(0, this.hudHeight, width, height - this.hudHeight);
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#38bdf8";
     ctx.font = "bold 36px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`LEVEL ${this.level} COMPLETE`, width / 2, height / 2 - 18);
+    ctx.fillText(`LEVEL ${this.level} COMPLETE`, width / 2, height / 2 - 24);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "18px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`Starting Level ${this.level + 1}...`, width / 2, height / 2 + 24);
+    ctx.fillText(`Starting Level ${this.level + 1}...`, width / 2, height / 2 + 16);
+
+    // Subtle transition progress bar
+    const barW = 180;
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - barW / 2, height / 2 + 46, barW, 6, 3);
+    ctx.fill();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - barW / 2, height / 2 + 46, barW * progress, 6, 3);
+    ctx.fill();
+
     ctx.restore();
   }
 
@@ -575,28 +592,47 @@ export class Game {
     const isWin = this.state === "won";
     ctx.save();
 
-    ctx.fillStyle = "rgba(7, 11, 20, 0.78)";
+    ctx.fillStyle = "rgba(7, 11, 20, 0.8)";
     ctx.fillRect(0, this.hudHeight, width, height - this.hudHeight);
+
+    // Centered card
+    const cardW = 460;
+    const cardH = 250;
+    const cardX = width / 2 - cardW / 2;
+    const cardY = height / 2 - cardH / 2 + 12;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+    ctx.strokeStyle = isWin ? "#38bdf8" : "#f87171";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 12);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     const hasNextLevel = this.level < LEVELS.length;
     ctx.fillStyle = isWin ? "#38bdf8" : "#f87171";
-    ctx.font = "bold 42px system-ui, -apple-system, sans-serif";
+    ctx.font = "bold 34px system-ui, -apple-system, sans-serif";
     const heading = isWin
       ? hasNextLevel
         ? `LEVEL ${this.level} COMPLETE`
-        : "VICTORY! ALL LEVELS COMPLETE"
+        : "VICTORY!"
       : "TIME'S UP";
-    ctx.fillText(heading, width / 2, height / 2 - 36);
+    ctx.fillText(heading, width / 2, cardY + 46);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "15px system-ui, -apple-system, sans-serif";
+    const subheading = isWin ? "All 5 Levels Complete" : `Stopped at Level ${this.level}`;
+    ctx.fillText(subheading, width / 2, cardY + 78);
 
     ctx.fillStyle = "#e2e8f0";
-    ctx.font = "18px system-ui, -apple-system, sans-serif";
+    ctx.font = "600 17px system-ui, -apple-system, sans-serif";
     const summary = isWin
       ? `Final Score: ${this.score}  •  Time Left: ${Math.ceil(this.timeRemaining)}s`
-      : `Score: ${this.score}  •  Targets Hit: ${this.targetsHit}/${this.levelGoal}`;
-    ctx.fillText(summary, width / 2, height / 2 + 10);
+      : `Score: ${this.score}  •  Targets: ${this.targetsHit}/${this.levelGoal}`;
+    ctx.fillText(summary, width / 2, cardY + 112);
 
     for (const btn of this.getEndButtons()) {
       this.renderButton(ctx, btn, btn.id === "retry");
