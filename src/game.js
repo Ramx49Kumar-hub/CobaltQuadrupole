@@ -51,6 +51,7 @@ export class Game {
     this.projectiles = [];
     this.targets = [];
     this.particles = [];
+    this.scorePopups = [];
     this.fireCooldown = 0;
     this.score = 0;
     this.level = 1;
@@ -213,6 +214,11 @@ export class Game {
     for (const p of this.projectiles) p.update(dt, this.playfield);
     for (const t of this.targets) t.update(dt, this.elapsedTime, this.playfield);
     for (const pt of this.particles) pt.update(dt);
+    for (const pop of this.scorePopups) {
+      pop.y -= 36 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) pop.active = false;
+    }
 
     this.handleCollisions();
 
@@ -220,6 +226,7 @@ export class Game {
     this.compactActive(this.projectiles);
     this.compactActive(this.targets);
     this.compactActive(this.particles);
+    this.compactActive(this.scorePopups);
 
     const config = LEVELS[this.level - 1];
     while (this.targets.length < config.targetCount) {
@@ -356,6 +363,7 @@ export class Game {
     this.timeRemaining = config.timeLimit;
     this.projectiles = [];
     this.particles = [];
+    this.scorePopups = [];
     this.player.x = this.width / 2;
     this.player.y = (this.playfield.top + this.playfield.bottom) / 2;
     this.spawnInitialTargets(config.targetCount, config.targetSpeed, config.color);
@@ -401,6 +409,15 @@ export class Game {
           this.targetsHit += 1;
           this.shakeTimer = 0.08;
           this.audio.playHit();
+          this.scorePopups.push({
+            x: t.x,
+            y: t.y - 10,
+            text: "+100",
+            color: t.color,
+            life: 0.6,
+            maxLife: 0.6,
+            active: true,
+          });
           for (let i = 0; i < 12; i++) {
             this.particles.push(new Particle(t.x, t.y, t.color));
           }
@@ -475,6 +492,7 @@ export class Game {
     for (const t of this.targets) t.render(ctx);
     for (const p of this.projectiles) p.render(ctx);
     for (const pt of this.particles) pt.render(ctx);
+    this.renderScorePopups(ctx);
     this.player.render(ctx);
     this.renderCrosshair(ctx);
 
@@ -486,6 +504,23 @@ export class Game {
       this.renderEndOverlay(ctx, width, height);
     }
 
+    ctx.restore();
+  }
+
+  /**
+   * Draws floating +100 score popups.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderScorePopups(ctx) {
+    ctx.save();
+    ctx.font = "bold 14px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const pop of this.scorePopups) {
+      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
     ctx.restore();
   }
 
