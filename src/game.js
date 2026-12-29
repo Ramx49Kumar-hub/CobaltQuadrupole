@@ -29,8 +29,8 @@ export class Game {
     }
     this.ctx = ctx;
 
-    this.width = canvas.width;
-    this.height = canvas.height;
+    this.width = 960;
+    this.height = 600;
     this.hudHeight = 48;
     this.playfield = {
       left: 16,
@@ -39,7 +39,11 @@ export class Game {
       bottom: this.height - 16,
     };
 
-    this.input = new InputHandler(canvas);
+    this.resizeCanvas = this.resizeCanvas.bind(this);
+    this.resizeCanvas();
+    window.addEventListener("resize", this.resizeCanvas);
+
+    this.input = new InputHandler(canvas, this.width, this.height);
     this.hud = new Hud(this.width, this.hudHeight);
     this.audio = new AudioManager();
     this.player = new Player(this.width / 2, (this.playfield.top + this.playfield.bottom) / 2);
@@ -86,6 +90,16 @@ export class Game {
   }
 
   /**
+   * Scales the canvas backing store for high-DPI displays while keeping logical 960x600 coordinates.
+   */
+  resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /**
    * Starts the game loop.
    */
   start() {
@@ -104,6 +118,7 @@ export class Game {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
     }
+    window.removeEventListener("resize", this.resizeCanvas);
     this.input.destroy();
     this.audio.stopMusic();
   }

@@ -5,8 +5,10 @@ export class InputHandler {
   /**
    * @param {HTMLCanvasElement} canvas
    */
-  constructor(canvas) {
+  constructor(canvas, logicalWidth = canvas.width, logicalHeight = canvas.height) {
     this.canvas = canvas;
+    this.logicalWidth = logicalWidth;
+    this.logicalHeight = logicalHeight;
     this.keys = new Set();
     this.justPressedKeys = new Set();
     this.mouse = {
@@ -69,10 +71,10 @@ export class InputHandler {
   updateMousePosition(e) {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
-    const scaleX = this.canvas.width / rect.width;
-    const scaleY = this.canvas.height / rect.height;
-    this.mouse.x = Math.max(0, Math.min(this.canvas.width, (e.clientX - rect.left) * scaleX));
-    this.mouse.y = Math.max(0, Math.min(this.canvas.height, (e.clientY - rect.top) * scaleY));
+    const scaleX = this.logicalWidth / rect.width;
+    const scaleY = this.logicalHeight / rect.height;
+    this.mouse.x = Math.max(0, Math.min(this.logicalWidth, (e.clientX - rect.left) * scaleX));
+    this.mouse.y = Math.max(0, Math.min(this.logicalHeight, (e.clientY - rect.top) * scaleY));
   }
 
   /**
