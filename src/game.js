@@ -9,6 +9,7 @@ const LEVELS = [
   { level: 1, goal: 10, timeLimit: 45, targetCount: 5, targetSpeed: 0 },
   { level: 2, goal: 15, timeLimit: 40, targetCount: 6, targetSpeed: 95 },
   { level: 3, goal: 20, timeLimit: 35, targetCount: 7, targetSpeed: 145 },
+  { level: 4, goal: 25, timeLimit: 35, targetCount: 8, targetSpeed: 190 },
 ];
 
 /**
