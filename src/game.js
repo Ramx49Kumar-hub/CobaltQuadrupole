@@ -168,8 +168,8 @@ export class Game {
 
     // Check pause trigger (Escape, P, or HUD Pause button)
     if (
-      this.input.isKeyDown("Escape") ||
-      this.input.isKeyDown("KeyP") ||
+      this.input.wasKeyPressed("Escape") ||
+      this.input.wasKeyPressed("KeyP") ||
       (this.input.mouse.justPressed && this.isPointInRect(this.input.mouse.x, this.input.mouse.y, this.hud.pauseButton))
     ) {
       this.state = "paused";
@@ -232,7 +232,12 @@ export class Game {
   }
 
   handlePauseMenuInput() {
-    if (this.input.isKeyDown("Space") || this.input.isKeyDown("Enter")) {
+    if (
+      this.input.wasKeyPressed("Escape") ||
+      this.input.wasKeyPressed("KeyP") ||
+      this.input.wasKeyPressed("Space") ||
+      this.input.wasKeyPressed("Enter")
+    ) {
       this.state = "playing";
       return;
     }
@@ -266,7 +271,7 @@ export class Game {
   }
 
   handleTitleMenuInput() {
-    if (this.input.isKeyDown("Space") || this.input.isKeyDown("Enter")) {
+    if (this.input.wasKeyPressed("Space") || this.input.wasKeyPressed("Enter")) {
       this.showHowToPlay = false;
       this.startLevel(1, false);
       return;
@@ -291,7 +296,7 @@ export class Game {
   }
 
   handleEndMenuInput() {
-    if (this.input.isKeyDown("Space") || this.input.isKeyDown("Enter")) {
+    if (this.input.wasKeyPressed("Space") || this.input.wasKeyPressed("Enter")) {
       if (this.state === "lost") {
         this.startLevel(this.level, false);
       } else {
