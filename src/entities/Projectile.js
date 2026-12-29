@@ -10,6 +10,8 @@ export class Projectile {
   constructor(x, y, angle) {
     this.x = x;
     this.y = y;
+    this.prevX = x;
+    this.prevY = y;
     this.speed = 560;
     this.vx = Math.cos(angle) * this.speed;
     this.vy = Math.sin(angle) * this.speed;
@@ -22,6 +24,8 @@ export class Projectile {
    * @param {{ left: number, top: number, right: number, bottom: number }} bounds
    */
   update(dt, bounds) {
+    this.prevX = this.x;
+    this.prevY = this.y;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 

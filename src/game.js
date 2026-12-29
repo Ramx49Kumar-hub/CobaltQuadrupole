@@ -244,7 +244,7 @@ export class Game {
       if (!p.active) continue;
       for (const t of this.targets) {
         if (!t.active) continue;
-        const dist = Math.hypot(p.x - t.x, p.y - t.y);
+        const dist = this.pointToSegmentDistance(t.x, t.y, p.prevX, p.prevY, p.x, p.y);
         if (dist <= p.radius + t.radius) {
           p.active = false;
           t.active = false;
@@ -269,6 +269,18 @@ export class Game {
         }
       }
     }
+  }
+
+  /**
+   * Computes shortest distance from point (px, py) to segment (x1, y1)-(x2, y2).
+   */
+  pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   }
 
   /**
