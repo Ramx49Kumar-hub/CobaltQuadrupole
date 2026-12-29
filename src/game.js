@@ -1,5 +1,8 @@
 import { InputHandler } from "./input.js";
 import { Player } from "./entities/Player.js";
+import { Projectile } from "./entities/Projectile.js";
+import { Target } from "./entities/Target.js";
+import { Particle } from "./entities/Particle.js";
 
 /**
  * Core Game class managing the HTML5 Canvas loop, layout, input, and rendering.
@@ -28,6 +31,12 @@ export class Game {
 
     this.input = new InputHandler(canvas);
     this.player = new Player(this.width / 2, (this.playfield.top + this.playfield.bottom) / 2);
+
+    this.projectiles = [];
+    this.targets = [];
+    this.particles = [];
+    this.fireCooldown = 0;
+    this.score = 0;
 
     this.state = "title"; // "title" | "playing"
     this.isRunning = false;
@@ -91,11 +100,81 @@ export class Game {
         this.input.isKeyDown("Enter")
       ) {
         this.state = "playing";
+        this.spawnInitialTargets();
       }
       return;
     }
 
     this.player.update(dt, this.input, this.playfield);
+
+    // Handle firing projectiles
+    this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+    if ((this.input.mouse.isDown || this.input.isKeyDown("Space")) && this.fireCooldown === 0) {
+      this.fireProjectile();
+      this.fireCooldown = 0.18;
+    }
+
+    // Update entities
+    for (const p of this.projectiles) p.update(dt, this.playfield);
+    for (const t of this.targets) t.update(dt, this.elapsedTime);
+    for (const pt of this.particles) pt.update(dt);
+
+    this.handleCollisions();
+
+    // Clean up inactive entities
+    this.projectiles = this.projectiles.filter((p) => p.active);
+    this.targets = this.targets.filter((t) => t.active);
+    this.particles = this.particles.filter((pt) => pt.active);
+
+    // Keep 5 targets active in the playfield
+    while (this.targets.length < 5) {
+      this.spawnTarget();
+    }
+  }
+
+  spawnInitialTargets() {
+    this.targets = [];
+    for (let i = 0; i < 5; i++) {
+      this.spawnTarget();
+    }
+  }
+
+  spawnTarget() {
+    const margin = 48;
+    const x =
+      this.playfield.left +
+      margin +
+      Math.random() * (this.playfield.right - this.playfield.left - margin * 2);
+    const y =
+      this.playfield.top +
+      margin +
+      Math.random() * (this.playfield.bottom - this.playfield.top - margin * 2);
+    this.targets.push(new Target(x, y));
+  }
+
+  fireProjectile() {
+    const muzzleX = this.player.x + Math.cos(this.player.angle) * (this.player.radius + 6);
+    const muzzleY = this.player.y + Math.sin(this.player.angle) * (this.player.radius + 6);
+    this.projectiles.push(new Projectile(muzzleX, muzzleY, this.player.angle));
+  }
+
+  handleCollisions() {
+    for (const p of this.projectiles) {
+      if (!p.active) continue;
+      for (const t of this.targets) {
+        if (!t.active) continue;
+        const dist = Math.hypot(p.x - t.x, p.y - t.y);
+        if (dist <= p.radius + t.radius) {
+          p.active = false;
+          t.active = false;
+          this.score += 100;
+          for (let i = 0; i < 12; i++) {
+            this.particles.push(new Particle(t.x, t.y, "#f59e0b"));
+          }
+          break;
+        }
+      }
+    }
   }
 
   /**
@@ -115,6 +194,9 @@ export class Game {
     }
 
     this.renderLayout(ctx);
+    for (const t of this.targets) t.render(ctx);
+    for (const p of this.projectiles) p.render(ctx);
+    for (const pt of this.particles) pt.render(ctx);
     this.player.render(ctx);
     this.renderCrosshair(ctx);
   }
@@ -190,12 +272,12 @@ export class Game {
     ctx.lineTo(width, hudHeight);
     ctx.stroke();
 
-    // HUD Title
+    // HUD Title & Score
     ctx.fillStyle = "#38bdf8";
     ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("COBALT QUADRUPOLE", 20, hudHeight / 2);
+    ctx.fillText(`COBALT QUADRUPOLE   •   SCORE: ${this.score}`, 20, hudHeight / 2);
 
     // HUD Controls hint
     ctx.fillStyle = "#94a3b8";
