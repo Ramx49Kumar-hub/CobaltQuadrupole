@@ -55,6 +55,7 @@ export class Game {
     this.timeRemaining = 45;
     this.transitionTimer = 0;
     this.shakeTimer = 0;
+    this.showHowToPlay = false;
 
     this.stars = Array.from({ length: 28 }, () => ({
       x: Math.random() * this.width,
@@ -139,18 +140,13 @@ export class Game {
       return;
     }
 
-    if (this.state === "title" || this.state === "won" || this.state === "lost") {
-      if (
-        this.input.mouse.justPressed ||
-        this.input.isKeyDown("Space") ||
-        this.input.isKeyDown("Enter")
-      ) {
-        if (this.state === "lost") {
-          this.startLevel(this.level, false);
-        } else {
-          this.startLevel(1, false);
-        }
-      }
+    if (this.state === "title") {
+      this.handleTitleMenuInput();
+      return;
+    }
+
+    if (this.state === "won" || this.state === "lost") {
+      this.handleEndMenuInput();
       return;
     }
 
@@ -187,6 +183,83 @@ export class Game {
     const config = LEVELS[this.level - 1];
     while (this.targets.length < config.targetCount) {
       this.spawnTarget(config.targetSpeed);
+    }
+  }
+
+  getTitleButtons() {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    return [
+      { id: "play", label: "PLAY GAME", x: cx - 110, y: cy + 16, w: 220, h: 42 },
+      { id: "howto", label: this.showHowToPlay ? "HIDE CONTROLS" : "HOW TO PLAY", x: cx - 110, y: cy + 70, w: 220, h: 38 },
+      { id: "sound", label: `SOUND: ${this.audio.isMuted ? "OFF" : "ON"}`, x: cx - 110, y: cy + 120, w: 220, h: 38 },
+    ];
+  }
+
+  getEndButtons() {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    return [
+      { id: "retry", label: this.state === "won" ? "PLAY AGAIN" : "RETRY LEVEL", x: cx - 110, y: cy + 48, w: 220, h: 42 },
+      { id: "menu", label: "MAIN MENU", x: cx - 110, y: cy + 102, w: 220, h: 38 },
+    ];
+  }
+
+  isPointInRect(px, py, rect) {
+    return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
+  }
+
+  handleTitleMenuInput() {
+    if (this.input.isKeyDown("Space") || this.input.isKeyDown("Enter")) {
+      this.showHowToPlay = false;
+      this.startLevel(1, false);
+      return;
+    }
+    if (this.input.mouse.justPressed) {
+      const { x, y } = this.input.mouse;
+      for (const btn of this.getTitleButtons()) {
+        if (this.isPointInRect(x, y, btn)) {
+          if (btn.id === "play") {
+            this.showHowToPlay = false;
+            this.startLevel(1, false);
+          } else if (btn.id === "howto") {
+            this.showHowToPlay = !this.showHowToPlay;
+          } else if (btn.id === "sound") {
+            this.audio.unlock();
+            this.audio.isMuted = !this.audio.isMuted;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  handleEndMenuInput() {
+    if (this.input.isKeyDown("Space") || this.input.isKeyDown("Enter")) {
+      if (this.state === "lost") {
+        this.startLevel(this.level, false);
+      } else {
+        this.startLevel(1, false);
+      }
+      return;
+    }
+    if (this.input.mouse.justPressed) {
+      const { x, y } = this.input.mouse;
+      for (const btn of this.getEndButtons()) {
+        if (this.isPointInRect(x, y, btn)) {
+          if (btn.id === "retry") {
+            if (this.state === "lost") {
+              this.startLevel(this.level, false);
+            } else {
+              this.startLevel(1, false);
+            }
+          } else if (btn.id === "menu") {
+            this.audio.stopMusic();
+            this.state = "title";
+          }
+          break;
+        }
+      }
     }
   }
 
@@ -374,6 +447,31 @@ export class Game {
     ctx.restore();
   }
 
+  renderButton(ctx, btn, isPrimary = false) {
+    const hovered = this.isPointInRect(this.input.mouse.x, this.input.mouse.y, btn);
+    ctx.save();
+    ctx.fillStyle = isPrimary
+      ? hovered
+        ? "#0284c7"
+        : "#0369a1"
+      : hovered
+        ? "rgba(30, 58, 95, 0.9)"
+        : "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = hovered ? "#7dd3fc" : "#38bdf8";
+    ctx.lineWidth = isPrimary ? 2 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = isPrimary ? "bold 15px system-ui, -apple-system, sans-serif" : "600 14px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2);
+    ctx.restore();
+  }
+
   /**
    * Draws the title screen.
    * @param {CanvasRenderingContext2D} ctx
@@ -387,16 +485,31 @@ export class Game {
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = "bold 48px system-ui, -apple-system, sans-serif";
-    ctx.fillText("COBALT QUADRUPOLE", width / 2, height / 2 - 40);
+    ctx.fillText("COBALT QUADRUPOLE", width / 2, height / 2 - 80);
 
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "18px system-ui, -apple-system, sans-serif";
-    ctx.fillText("WASD / Arrows to Move  •  Mouse to Aim  •  Click / Space to Pulse", width / 2, height / 2 + 12);
-
-    const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3);
-    ctx.fillStyle = `rgba(226, 232, 240, ${pulse.toFixed(2)})`;
     ctx.font = "16px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Click or Press Space / Enter to Start", width / 2, height / 2 + 64);
+    ctx.fillText("5-Level Arcade Target Challenge", width / 2, height / 2 - 34);
+
+    for (const btn of this.getTitleButtons()) {
+      this.renderButton(ctx, btn, btn.id === "play");
+    }
+
+    if (this.showHowToPlay) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.strokeStyle = "#1e3a5f";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(width / 2 - 240, height / 2 + 174, 480, 74, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "13px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Move: WASD or Arrow Keys   •   Aim: Mouse   •   Fire: Click or Space", width / 2, height / 2 + 198);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("Destroy all targets before the timer runs out to advance!", width / 2, height / 2 + 224);
+    }
 
     ctx.restore();
   }
@@ -481,19 +594,13 @@ export class Game {
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "18px system-ui, -apple-system, sans-serif";
     const summary = isWin
-      ? `Score: ${this.score}  •  Time Left: ${Math.ceil(this.timeRemaining)}s`
+      ? `Final Score: ${this.score}  •  Time Left: ${Math.ceil(this.timeRemaining)}s`
       : `Score: ${this.score}  •  Targets Hit: ${this.targetsHit}/${this.levelGoal}`;
-    ctx.fillText(summary, width / 2, height / 2 + 14);
+    ctx.fillText(summary, width / 2, height / 2 + 10);
 
-    const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3);
-    ctx.fillStyle = `rgba(226, 232, 240, ${pulse.toFixed(2)})`;
-    ctx.font = "16px system-ui, -apple-system, sans-serif";
-    const prompt = isWin
-      ? hasNextLevel
-        ? `Click or Press Space / Enter for Level ${this.level + 1}`
-        : "Click or Press Space / Enter to Play Again"
-      : "Click or Press Space / Enter to Retry";
-    ctx.fillText(prompt, width / 2, height / 2 + 64);
+    for (const btn of this.getEndButtons()) {
+      this.renderButton(ctx, btn, btn.id === "retry");
+    }
 
     ctx.restore();
   }
