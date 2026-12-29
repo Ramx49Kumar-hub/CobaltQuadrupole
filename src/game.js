@@ -1,5 +1,8 @@
+import { InputHandler } from "./input.js";
+import { Player } from "./entities/Player.js";
+
 /**
- * Core Game class managing the HTML5 Canvas loop, timing, and screen rendering.
+ * Core Game class managing the HTML5 Canvas loop, layout, input, and rendering.
  */
 export class Game {
   /**
@@ -15,7 +18,18 @@ export class Game {
 
     this.width = canvas.width;
     this.height = canvas.height;
+    this.hudHeight = 48;
+    this.playfield = {
+      left: 16,
+      top: this.hudHeight + 8,
+      right: this.width - 16,
+      bottom: this.height - 16,
+    };
 
+    this.input = new InputHandler(canvas);
+    this.player = new Player(this.width / 2, (this.playfield.top + this.playfield.bottom) / 2);
+
+    this.state = "title"; // "title" | "playing"
     this.isRunning = false;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -35,7 +49,7 @@ export class Game {
   }
 
   /**
-   * Stops the game loop.
+   * Stops the game loop and cleans up input listeners.
    */
   stop() {
     this.isRunning = false;
@@ -43,6 +57,7 @@ export class Game {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
     }
+    this.input.destroy();
   }
 
   /**
@@ -57,6 +72,7 @@ export class Game {
 
     this.update(dt);
     this.render();
+    this.input.endFrame();
 
     this.animationFrameId = requestAnimationFrame(this.loop);
   }
@@ -67,6 +83,19 @@ export class Game {
    */
   update(dt) {
     this.elapsedTime += dt;
+
+    if (this.state === "title") {
+      if (
+        this.input.mouse.justPressed ||
+        this.input.isKeyDown("Space") ||
+        this.input.isKeyDown("Enter")
+      ) {
+        this.state = "playing";
+      }
+      return;
+    }
+
+    this.player.update(dt, this.input, this.playfield);
   }
 
   /**
@@ -75,12 +104,19 @@ export class Game {
   render() {
     const { ctx, width, height } = this;
 
-    // Clear background
     ctx.fillStyle = "#0b1220";
     ctx.fillRect(0, 0, width, height);
 
     this.renderGrid(ctx, width, height);
-    this.renderTitleScreen(ctx, width, height);
+
+    if (this.state === "title") {
+      this.renderTitleScreen(ctx, width, height);
+      return;
+    }
+
+    this.renderLayout(ctx);
+    this.player.render(ctx);
+    this.renderCrosshair(ctx);
   }
 
   /**
@@ -109,7 +145,7 @@ export class Game {
   }
 
   /**
-   * Draws the basic game screen (title and status).
+   * Draws the title screen.
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} width
    * @param {number} height
@@ -119,21 +155,88 @@ export class Game {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    // Title
     ctx.fillStyle = "#38bdf8";
     ctx.font = "bold 48px system-ui, -apple-system, sans-serif";
     ctx.fillText("COBALT QUADRUPOLE", width / 2, height / 2 - 40);
 
-    // Subtitle
     ctx.fillStyle = "#94a3b8";
     ctx.font = "18px system-ui, -apple-system, sans-serif";
-    ctx.fillText("HTML5 Canvas Engine Initialized", width / 2, height / 2 + 12);
+    ctx.fillText("WASD / Arrows to Move  •  Mouse to Aim  •  Click / Space to Pulse", width / 2, height / 2 + 12);
 
-    // Subtle pulsing prompt
     const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3);
     ctx.fillStyle = `rgba(226, 232, 240, ${pulse.toFixed(2)})`;
     ctx.font = "16px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Ready for Phase 2", width / 2, height / 2 + 64);
+    ctx.fillText("Click or Press Space / Enter to Start", width / 2, height / 2 + 64);
+
+    ctx.restore();
+  }
+
+  /**
+   * Draws the top HUD bar and playfield border.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderLayout(ctx) {
+    const { width, hudHeight, playfield } = this;
+
+    ctx.save();
+
+    // Top HUD bar
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillRect(0, 0, width, hudHeight);
+    ctx.strokeStyle = "#1e3a5f";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, hudHeight);
+    ctx.lineTo(width, hudHeight);
+    ctx.stroke();
+
+    // HUD Title
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText("COBALT QUADRUPOLE", 20, hudHeight / 2);
+
+    // HUD Controls hint
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "13px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("WASD / Arrows: Move   |   Mouse: Aim   |   Click / Space: Pulse", width - 20, hudHeight / 2);
+
+    // Playfield border
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(
+      playfield.left,
+      playfield.top,
+      playfield.right - playfield.left,
+      playfield.bottom - playfield.top
+    );
+
+    ctx.restore();
+  }
+
+  /**
+   * Draws a subtle aiming reticle at the mouse cursor.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderCrosshair(ctx) {
+    const { x, y } = this.input.mouse;
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.moveTo(x - 12, y);
+    ctx.lineTo(x - 5, y);
+    ctx.moveTo(x + 5, y);
+    ctx.lineTo(x + 12, y);
+    ctx.moveTo(x, y - 12);
+    ctx.lineTo(x, y - 5);
+    ctx.moveTo(x, y + 5);
+    ctx.lineTo(x, y + 12);
+    ctx.stroke();
 
     ctx.restore();
   }
