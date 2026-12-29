@@ -9,6 +9,12 @@ export class Hud {
   constructor(width, height = 48) {
     this.width = width;
     this.height = height;
+    this.pauseButton = {
+      x: width - 175,
+      y: height / 2 - 14,
+      w: 72,
+      h: 28,
+    };
   }
 
   /**
@@ -72,6 +78,21 @@ export class Hud {
     ctx.font = "12px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(`${targetsHit}/${levelGoal}`, barX + barWidth + 10, height / 2);
+
+    // Pause button
+    const pb = this.pauseButton;
+    ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pb.x, pb.y, pb.w, pb.h, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("PAUSE", pb.x + pb.w / 2, pb.y + pb.h / 2);
 
     // Right: Timer
     const seconds = Math.ceil(Math.max(0, timeRemaining));

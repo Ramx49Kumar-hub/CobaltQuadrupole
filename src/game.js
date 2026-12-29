@@ -65,7 +65,7 @@ export class Game {
       alpha: 0.2 + Math.random() * 0.4,
     }));
 
-    this.state = "title"; // "title" | "playing" | "transition" | "won" | "lost"
+    this.state = "title"; // "title" | "playing" | "paused" | "transition" | "won" | "lost"
     this.isRunning = false;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -145,8 +145,23 @@ export class Game {
       return;
     }
 
+    if (this.state === "paused") {
+      this.handlePauseMenuInput();
+      return;
+    }
+
     if (this.state === "won" || this.state === "lost") {
       this.handleEndMenuInput();
+      return;
+    }
+
+    // Check pause trigger (Escape, P, or HUD Pause button)
+    if (
+      this.input.isKeyDown("Escape") ||
+      this.input.isKeyDown("KeyP") ||
+      (this.input.mouse.justPressed && this.isPointInRect(this.input.mouse.x, this.input.mouse.y, this.hud.pauseButton))
+    ) {
+      this.state = "paused";
       return;
     }
 
@@ -194,6 +209,36 @@ export class Game {
       { id: "howto", label: this.showHowToPlay ? "HIDE CONTROLS" : "HOW TO PLAY", x: cx - 110, y: cy + 70, w: 220, h: 38 },
       { id: "sound", label: `SOUND: ${this.audio.isMuted ? "OFF" : "ON"}`, x: cx - 110, y: cy + 120, w: 220, h: 38 },
     ];
+  }
+
+  getPauseButtons() {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    return [
+      { id: "resume", label: "RESUME", x: cx - 110, y: cy + 16, w: 220, h: 42 },
+      { id: "menu", label: "MAIN MENU", x: cx - 110, y: cy + 70, w: 220, h: 38 },
+    ];
+  }
+
+  handlePauseMenuInput() {
+    if (this.input.isKeyDown("Space") || this.input.isKeyDown("Enter")) {
+      this.state = "playing";
+      return;
+    }
+    if (this.input.mouse.justPressed) {
+      const { x, y } = this.input.mouse;
+      for (const btn of this.getPauseButtons()) {
+        if (this.isPointInRect(x, y, btn)) {
+          if (btn.id === "resume") {
+            this.state = "playing";
+          } else if (btn.id === "menu") {
+            this.audio.stopMusic();
+            this.state = "title";
+          }
+          break;
+        }
+      }
+    }
   }
 
   getEndButtons() {
@@ -398,7 +443,9 @@ export class Game {
     this.player.render(ctx);
     this.renderCrosshair(ctx);
 
-    if (this.state === "transition") {
+    if (this.state === "paused") {
+      this.renderPauseOverlay(ctx, width, height);
+    } else if (this.state === "transition") {
       this.renderTransitionOverlay(ctx, width, height);
     } else if (this.state === "won" || this.state === "lost") {
       this.renderEndOverlay(ctx, width, height);
@@ -539,6 +586,43 @@ export class Game {
       playfield.right - playfield.left,
       playfield.bottom - playfield.top
     );
+    ctx.restore();
+  }
+
+  /**
+   * Draws the pause overlay with Resume and Main Menu buttons.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} width
+   * @param {number} height
+   */
+  renderPauseOverlay(ctx, width, height) {
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 11, 20, 0.72)";
+    ctx.fillRect(0, this.hudHeight, width, height - this.hudHeight);
+
+    const cardW = 360;
+    const cardH = 210;
+    const cardX = width / 2 - cardW / 2;
+    const cardY = height / 2 - cardH / 2 + 12;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
+    ctx.fillText("PAUSED", width / 2, cardY + 46);
+
+    for (const btn of this.getPauseButtons()) {
+      this.renderButton(ctx, btn, btn.id === "resume");
+    }
+
     ctx.restore();
   }
 
